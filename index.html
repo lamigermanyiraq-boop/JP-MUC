@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html class="dark" lang="de">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>PingPong Stats - Josephsplatz Edition</title>
+    
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@100..900&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#2ecc71",
+                        "surface-container-high": "#282a2f",
+                        "on-surface": "#e2e2e6"
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+        body { font-family: 'Lexend', sans-serif; background-color: #111316; color: #e2e2e6; overflow-x: hidden; }
+        .glass-card { background: rgba(28, 31, 36, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05); }
+        .view-section { display: none; min-height: 100vh; width: 100%; position: absolute; top: 0; left: 0; }
+        .view-section.active { display: flex; flex-direction: column; animation: fadeIn 0.3s ease-out; position: relative; z-index: 10; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .profile-pic { width: 100px; height: 100px; object-fit: cover; border-radius: 50%; border: 3px solid #2ecc71; background: #282a2f; }
+        
+        input, select, textarea { color: #111316 !important; }
+        #view-login input { color: white !important; }
+        nav button { color: #6b7280; transition: 0.3s; }
+        .trend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin: 0 3px; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <section id="view-login" class="view-section active items-center justify-center p-6">
+        <div class="text-center w-full max-w-sm">
+            <h1 class="text-6xl font-black text-white mb-2 italic uppercase">Ping<span class="text-primary">Pong</span></h1>
+            <p class="text-gray-500 font-bold mb-8 text-xs uppercase tracking-widest">Elite Leaderboard</p>
+            <div class="glass-card p-6 rounded-3xl space-y-4 mb-6 text-left">
+                <input type="email" id="auth-email" placeholder="E-Mail" class="w-full bg-surface-container-high border-none rounded-xl p-3 text-white">
+                <input type="password" id="auth-password" placeholder="Passwort" class="w-full bg-surface-container-high border-none rounded-xl p-3 text-white">
+                <div class="flex gap-2">
+                    <button id="btn-login-email" class="flex-1 bg-primary text-black font-bold py-3 rounded-xl">Login</button>
+                    <button id="btn-register-email" class="flex-1 bg-surface-container-high text-white font-bold py-3 rounded-xl border border-white/10">Reg.</button>
+                </div>
+            </div>
+            <button id="btn-google" class="w-full bg-white text-black rounded-2xl py-3 flex items-center justify-center gap-3 font-bold mb-4">
+                <img src="https://www.svgrepo.com/show/475656/google-color.svg" class="w-5 h-5"> Google
+            </button>
+            <button id="btn-guest" class="text-gray-500 text-sm font-bold uppercase tracking-tighter mb-8">Gast-Modus</button>
+            
+            <div class="mt-4 text-[10px] font-bold uppercase tracking-widest text-gray-600">
+                Copyright Made By <span class="text-primary">Lami</span>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-dashboard" class="view-section p-6">
+        <header class="flex justify-between items-center mb-6">
+            <div class="flex items-center gap-4">
+                <div class="relative">
+                    <img id="dash-profile-pic" src="https://ui-avatars.com/api/?name=User" class="w-16 h-16 rounded-full border-2 border-primary object-cover">
+                    <div id="rank-badge" class="absolute -bottom-1 -right-1 bg-primary text-black text-[8px] font-black px-1.5 py-0.5 rounded shadow-lg uppercase">Lvl 1</div>
+                </div>
+                <div>
+                    <h1 id="user-name" class="text-2xl font-black text-white italic leading-none">...</h1>
+                    <p id="dash-club" class="text-gray-500 font-bold text-[10px] uppercase mt-1 tracking-tighter">Josephsplatz</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="alert('QR-Code Scan bereit (Demo)')" class="bg-surface-container-high p-3 rounded-2xl text-white/50"><span class="material-symbols-outlined">qr_code_2</span></button>
+                <button onclick="changeView('view-profile')" class="bg-surface-container-high p-3 rounded-2xl text-primary"><span class="material-symbols-outlined">settings</span></button>
+            </div>
+        </header>
+
+        <div class="glass-card rounded-3xl p-5 mb-6">
+            <div class="flex justify-between items-end mb-2">
+                <div>
+                    <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Rang</p>
+                    <p id="rank-name" class="text-lg font-black text-white italic uppercase">...</p>
+                </div>
+                <p id="next-rank-xp" class="text-[9px] font-bold text-primary uppercase">-- PTS bis Aufstieg</p>
+            </div>
+            <div class="w-full bg-white/5 h-1.5 rounded-full overflow-hidden">
+                <div id="rank-progress" class="bg-primary h-full transition-all duration-1000" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-6">
+            <div class="glass-card rounded-[2rem] p-6 border-l-4 border-primary">
+                <span class="text-[10px] font-bold text-gray-500 uppercase">Elo Points</span>
+                <div id="user-points" class="text-4xl font-black text-white mt-1">--</div>
+            </div>
+            <div class="glass-card rounded-[2rem] p-6">
+                <span class="text-[10px] font-bold text-gray-500 uppercase">Win Rate</span>
+                <div id="user-winrate" class="text-4xl font-black text-primary mt-1">--%</div>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-[2rem] p-5 mb-6 flex justify-between items-center">
+            <div>
+                <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Letzte 5 Spiele</p>
+                <div id="trend-container" class="mt-2 flex items-center"></div>
+            </div>
+            <div class="text-right">
+                <p class="text-[9px] font-bold text-gray-500 uppercase tracking-widest">Status</p>
+                <p id="user-status-label" class="text-xs font-bold text-primary italic uppercase">Beständig</p>
+            </div>
+        </div>
+
+        <div class="glass-card rounded-[2rem] p-5 mb-6">
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div><p id="dash-wood" class="text-xs font-bold text-white uppercase truncate">--</p><p class="text-[7px] text-gray-600 uppercase">Holz</p></div>
+                <div><p id="dash-fh" class="text-xs font-bold text-primary uppercase truncate">--</p><p class="text-[7px] text-gray-600 uppercase">VH</p></div>
+                <div><p id="dash-bh" class="text-xs font-bold text-primary uppercase truncate">--</p><p class="text-[7px] text-gray-600 uppercase">RH</p></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="view-user-details" class="view-section p-6">
+        <header class="flex items-center gap-4 mb-6">
+            <button onclick="changeView('view-rank')" class="text-white"><span class="material-symbols-outlined">arrow_back_ios</span></button>
+            <h1 class="text-2xl font-black italic uppercase text-primary">Player Info</h1>
+        </header>
+        
+        <div class="flex flex-col items-center mb-6 text-center">
+            <img id="detail-profile-pic" src="" class="profile-pic mb-3">
+            <h2 id="detail-name" class="text-3xl font-black text-white uppercase italic leading-none">--</h2>
+            <p id="detail-club" class="text-xs text-primary font-bold uppercase mt-1">Josephsplatz</p>
+            <p id="detail-bio" class="text-xs text-gray-500 italic mt-3 px-4">--</p>
+            
+            <div class="grid grid-cols-3 gap-2 w-full mt-6">
+                <div class="glass-card p-3 rounded-2xl"><p class="text-[7px] text-gray-500 uppercase">Holz</p><p id="detail-wood" class="text-[10px] font-black text-white uppercase truncate">--</p></div>
+                <div class="glass-card p-3 rounded-2xl"><p class="text-[7px] text-gray-500 uppercase">VH</p><p id="detail-fh" class="text-[10px] font-black text-primary uppercase truncate">--</p></div>
+                <div class="glass-card p-3 rounded-2xl"><p class="text-[7px] text-gray-500 uppercase">RH</p><p id="detail-bh" class="text-[10px] font-black text-primary uppercase truncate">--</p></div>
+            </div>
+        </div>
+        
+        <div class="grid grid-cols-3 gap-3 mb-6 text-center">
+            <div class="glass-card p-4 rounded-2xl"><p id="detail-points" class="text-xl font-black">--</p><p class="text-[8px] text-gray-500 uppercase">Elo</p></div>
+            <div class="glass-card p-4 rounded-2xl"><p id="detail-wins" class="text-xl font-black text-primary">--</p><p class="text-[8px] text-gray-500 uppercase">Wins</p></div>
+            <div class="glass-card p-4 rounded-2xl"><p id="detail-losses" class="text-xl font-black text-red-500">--</p><p class="text-[8px] text-gray-500 uppercase">Loss</p></div>
+        </div>
+        
+        <h3 class="text-[10px] font-black uppercase text-gray-500 mb-4 px-2 tracking-widest text-center">Letzte Matches</h3>
+        <div id="detail-history" class="space-y-3 overflow-y-auto pb-10"></div>
+    </section>
+
+    <section id="view-profile" class="view-section p-6">
+        <header class="flex items-center gap-4 mb-6">
+            <button onclick="changeView('view-dashboard')" class="text-white"><span class="material-symbols-outlined">arrow_back_ios</span></button>
+            <h1 class="text-2xl font-black italic uppercase">Edit <span class="text-primary">Profile</span></h1>
+        </header>
+        
+        <div class="space-y-4 pb-10">
+            <div class="flex flex-col items-center mb-4">
+                <div class="relative">
+                    <img id="edit-profile-pic" src="https://ui-avatars.com/api/?name=User" class="profile-pic">
+                    <label for="file-upload" class="absolute bottom-0 right-0 bg-primary text-black p-2 rounded-full cursor-pointer"><span class="material-symbols-outlined text-sm">photo_camera</span></label>
+                    <input id="file-upload" type="file" accept="image/*" class="hidden">
+                </div>
+            </div>
+            <div class="glass-card p-4 rounded-2xl bg-white"><label class="text-[10px] font-bold text-primary uppercase">Name</label><input type="text" id="edit-name" class="w-full bg-transparent border-none p-0 font-bold focus:ring-0"></div>
+            <div class="glass-card p-4 rounded-2xl bg-white"><label class="text-[10px] font-bold text-primary uppercase">Verein</label><input type="text" id="edit-club" class="w-full bg-transparent border-none p-0 font-bold focus:ring-0"></div>
+            <div class="glass-card p-4 rounded-2xl bg-white"><label class="text-[10px] font-bold text-primary uppercase">Holz</label><input type="text" id="edit-wood" class="w-full bg-transparent border-none p-0 font-bold focus:ring-0"></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="glass-card p-4 rounded-2xl bg-white"><label class="text-[10px] font-bold text-primary uppercase">Vorhand</label><input type="text" id="edit-fh" class="w-full bg-transparent border-none p-0 font-bold focus:ring-0"></div>
+                <div class="glass-card p-4 rounded-2xl bg-white"><label class="text-[10px] font-bold text-primary uppercase">Rückhand</label><input type="text" id="edit-bh" class="w-full bg-transparent border-none p-0 font-bold focus:ring-0"></div>
+            </div>
+            <div class="glass-card p-4 rounded-2xl bg-white"><label class="text-[10px] font-bold text-primary uppercase">Bio</label><textarea id="edit-bio" rows="2" class="w-full bg-transparent border-none p-0 font-medium text-sm focus:ring-0"></textarea></div>
+            <button id="btn-save-profile" class="w-full bg-primary text-black font-black py-4 rounded-xl uppercase italic">Speichern</button>
+            <button id="btn-logout-main" class="w-full text-red-500 font-bold py-2 text-xs uppercase tracking-widest mt-4">Abmelden</button>
+        </div>
+    </section>
+
+    <section id="view-rank" class="view-section p-6">
+        <h1 class="text-4xl font-black text-white italic mb-8 uppercase">Leaderboard</h1>
+        <div id="leaderboard-list" class="space-y-4"></div>
+    </section>
+
+    <section id="view-add" class="view-section p-6">
+        <h1 class="text-4xl font-black text-white italic mb-8 uppercase">Match</h1>
+        <form id="match-form" class="space-y-6">
+            <div class="glass-card rounded-3xl p-6 bg-white"><label class="text-[10px] font-bold text-primary uppercase">Gegner Name</label><input type="text" id="opp-name" required placeholder="..." class="w-full bg-transparent border-none p-0 text-2xl font-bold"></div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="glass-card rounded-3xl p-6 bg-white text-center"><label class="text-[10px] text-gray-400">Ich</label><input type="number" id="my-score" required placeholder="0" class="w-full bg-transparent border-none text-center text-5xl font-black"></div>
+                <div class="glass-card rounded-3xl p-6 bg-white text-center"><label class="text-[10px] text-gray-400">Gegner</label><input type="number" id="opp-score" required placeholder="0" class="w-full bg-transparent border-none text-center text-5xl font-black"></div>
+            </div>
+            <button type="submit" class="w-full bg-primary text-black font-black text-xl rounded-2xl py-6 uppercase italic">Speichern</button>
+        </form>
+    </section>
+
+    <nav id="navbar" class="hidden bg-[#121417]/90 backdrop-blur-2xl fixed bottom-0 left-0 w-full z-[100] flex justify-around items-center pt-3 pb-8 border-t border-white/5 h-24">
+        <button onclick="changeView('view-dashboard')"><span class="material-symbols-outlined text-3xl">dashboard</span></button>
+        <button onclick="changeView('view-add')"><div class="bg-primary/10 p-3 rounded-2xl -mt-12 border border-primary/20"><span class="material-symbols-outlined text-3xl text-primary">add_circle</span></div></button>
+        <button onclick="changeView('view-rank')"><span class="material-symbols-outlined text-3xl">leaderboard</span></button>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signInAnonymously, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, getDocs, query, orderBy, where, doc, getDoc, setDoc, updateDoc, increment, limit } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-storage.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDvmqLnkwed1_pdsltNAUOrOdObh2I6MZk",
+            authDomain: "ping-pong-8a7cf.firebaseapp.com",
+            projectId: "ping-pong-8a7cf",
+            storageBucket: "ping-pong-8a7cf.firebasestorage.app",
+            messagingSenderId: "22095275029",
+            appId: "1:22095275029:web:38467eeaa62e1037b5da1c"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const storage = getStorage(app);
+        const provider = new GoogleAuthProvider();
+
+        const formatDate = (firebaseTimestamp) => {
+            if (!firebaseTimestamp) return "--";
+            const date = firebaseTimestamp.toDate();
+            return date.toLocaleDateString('de-DE', { day: '2-digit', month: 'short' });
+        };
+
+        const getRankInfo = (pts) => {
+            if(pts < 1100) return { name: "Bronze Starter", lvl: 1, next: 1100, min: 0 };
+            if(pts < 1300) return { name: "Silber Blade", lvl: 2, next: 1300, min: 1100 };
+            if(pts < 1500) return { name: "Gold Smash", lvl: 3, next: 1500, min: 1300 };
+            if(pts < 1800) return { name: "Platin Pro", lvl: 4, next: 1800, min: 1500 };
+            return { name: "Elite Legend", lvl: 5, next: 3000, min: 1800 };
+        };
+
+        window.changeView = (id) => {
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            if(id === 'view-dashboard') loadUserData();
+            if(id === 'view-rank') loadLeaderboard();
+            if(id === 'view-profile') fillProfileForm();
+        };
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                // NEU: Prüfung auf E-Mail Bestätigung (außer bei Google oder Gast)
+                if (user.providerData.length > 0 && user.providerData[0].providerId === 'password' && !user.emailVerified) {
+                    alert("Bitte bestätige deine E-Mail Adresse über den Link, den wir dir geschickt haben.");
+                    signOut(auth);
+                    return;
+                }
+
+                const snap = await getDoc(doc(db, "users", user.uid));
+                if (!snap.exists()) {
+                    await setDoc(doc(db, "users", user.uid), { 
+                        name: user.displayName || "Pro " + Math.floor(Math.random()*1000), 
+                        points: 1000, wins: 0, losses: 0, club: "Josephsplatz", 
+                        wood: "", fh: "", bh: "", bio: "", photoURL: user.photoURL || "" 
+                    });
+                }
+                document.getElementById('navbar').classList.remove('hidden');
+                window.changeView('view-dashboard');
+            } else {
+                document.getElementById('navbar').classList.add('hidden');
+                window.changeView('view-login');
+            }
+        });
+
+        // REGISTRIERUNG MIT BESTÄTIGUNGS-EMAIL
+        document.getElementById('btn-register-email').onclick = async () => {
+            const email = document.getElementById('auth-email').value;
+            const password = document.getElementById('auth-password').value;
+            try {
+                const cred = await createUserWithEmailAndPassword(auth, email, password);
+                await sendEmailVerification(cred.user);
+                alert("Bestätigungs-E-Mail wurde gesendet! Bitte prüfe dein Postfach (auch Spam). Erst nach Bestätigung ist der Login möglich.");
+                signOut(auth);
+            } catch (error) {
+                alert("Fehler: " + error.message);
+            }
+        };
+
+        document.getElementById('btn-login-email').onclick = () => {
+            signInWithEmailAndPassword(auth, document.getElementById('auth-email').value, document.getElementById('auth-password').value)
+                .catch(e => alert("Login fehlgeschlagen: " + e.message));
+        };
+
+        async function loadUserData() {
+            if(!auth.currentUser) return;
+            const snap = await getDoc(doc(db, "users", auth.currentUser.uid));
+            if(snap.exists()){
+                const d = snap.data();
+                const pts = d.points || 0;
+                document.getElementById('user-name').innerText = d.name || "Pro";
+                document.getElementById('user-points').innerText = pts;
+                document.getElementById('dash-club').innerText = d.club || "Josephsplatz";
+                const r = getRankInfo(pts);
+                document.getElementById('rank-name').innerText = r.name;
+                document.getElementById('rank-badge').innerText = `Lvl ${r.lvl}`;
+                document.getElementById('rank-progress').style.width = Math.min(100, ((pts - r.min) / (r.next - r.min)) * 100) + "%";
+                document.getElementById('next-rank-xp').innerText = `${r.next - pts} PTS bis Aufstieg`;
+                
+                const qTrend = query(collection(db, "matches"), where("uid", "==", auth.currentUser.uid), orderBy("date", "desc"), limit(5));
+                const tSnap = await getDocs(qTrend);
+                const trendCont = document.getElementById('trend-container');
+                trendCont.innerHTML = "";
+                let wCount = 0;
+                tSnap.forEach(m => {
+                    const win = m.data().win;
+                    if(win) wCount++;
+                    trendCont.innerHTML += `<span class="trend-dot ${win ? 'bg-primary' : 'bg-red-500'}"></span>`;
+                });
+                document.getElementById('user-status-label').innerText = wCount >= 3 ? "In Form" : "Kalt";
+                document.getElementById('dash-wood').innerText = d.wood || "--";
+                document.getElementById('dash-fh').innerText = d.fh || "--";
+                document.getElementById('dash-bh').innerText = d.bh || "--";
+                const tot = (d.wins||0)+(d.losses||0);
+                document.getElementById('user-winrate').innerText = tot === 0 ? "0%" : Math.round((d.wins/tot)*100) + "%";
+                if(d.photoURL) document.getElementById('dash-profile-pic').src = d.photoURL;
+            }
+        }
+
+        async function fillProfileForm() {
+            const snap = await getDoc(doc(db, "users", auth.currentUser.uid));
+            if(snap.exists()){
+                const d = snap.data();
+                document.getElementById('edit-name').value = d.name || "";
+                document.getElementById('edit-club').value = d.club || "Josephsplatz";
+                document.getElementById('edit-wood').value = d.wood || "";
+                document.getElementById('edit-fh').value = d.fh || "";
+                document.getElementById('edit-bh').value = d.bh || "";
+                document.getElementById('edit-bio').value = d.bio || "";
+            }
+        }
+
+        document.getElementById('btn-save-profile').onclick = async () => {
+            await updateDoc(doc(db, "users", auth.currentUser.uid), { 
+                name: document.getElementById('edit-name').value, 
+                club: document.getElementById('edit-club').value,
+                wood: document.getElementById('edit-wood').value,
+                fh: document.getElementById('edit-fh').value,
+                bh: document.getElementById('edit-bh').value,
+                bio: document.getElementById('edit-bio').value
+            });
+            alert("Gespeichert!"); 
+            window.changeView('view-dashboard');
+        };
+
+        document.getElementById('match-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const myS = parseInt(document.getElementById('my-score').value);
+            const oppS = parseInt(document.getElementById('opp-score').value);
+            const win = myS > oppS;
+            await addDoc(collection(db, "matches"), { uid: auth.currentUser.uid, opp: document.getElementById('opp-name').value, win, myScore: myS, oppScore: oppS, date: new Date() });
+            await updateDoc(doc(db, "users", auth.currentUser.uid), { 
+                wins: win ? increment(1) : increment(0), 
+                losses: win ? increment(0) : increment(1), 
+                points: win ? increment(20) : increment(-12) 
+            });
+            alert("Match gespeichert!"); window.changeView('view-dashboard');
+        };
+
+        async function loadLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            list.innerHTML = "";
+            const q = query(collection(db, "users"), orderBy("points", "desc"));
+            const snap = await getDocs(q);
+            let r = 1;
+            snap.forEach(d => {
+                const u = d.data();
+                const rank = getRankInfo(u.points || 0);
+                list.innerHTML += `
+                <div onclick="viewUserProfile('${d.id}')" class="glass-card p-4 rounded-2xl flex justify-between items-center active:scale-95 transition-transform cursor-pointer">
+                    <div class="flex items-center gap-3">
+                        <span class="font-black italic text-gray-600">#${r}</span>
+                        <img src="${u.photoURL || 'https://ui-avatars.com/api/?name='+u.name}" class="w-10 h-10 rounded-full object-cover">
+                        <div>
+                            <p class="font-bold text-white leading-tight">${u.name}</p>
+                            <p class="text-[7px] text-primary uppercase font-black">${rank.name}</p>
+                        </div>
+                    </div>
+                    <div class="text-right"><p class="text-primary font-black">${u.points}</p><p class="text-[7px] text-gray-500 uppercase">${u.club || 'Josephsplatz'}</p></div>
+                </div>`;
+                r++;
+            });
+        }
+
+        window.viewUserProfile = async (uid) => {
+            window.changeView('view-user-details');
+            const hList = document.getElementById('detail-history');
+            hList.innerHTML = "<p class='text-center text-xs opacity-50 p-4'>Lädt Historie...</p>";
+            
+            const uSnap = await getDoc(doc(db, "users", uid));
+            if(uSnap.exists()){
+                const u = uSnap.data();
+                document.getElementById('detail-name').innerText = u.name || "Spieler";
+                document.getElementById('detail-club').innerText = u.club || "Josephsplatz";
+                document.getElementById('detail-bio').innerText = u.bio || "";
+                document.getElementById('detail-wood').innerText = u.wood || "--";
+                document.getElementById('detail-fh').innerText = u.fh || "--";
+                document.getElementById('detail-bh').innerText = u.bh || "--";
+                document.getElementById('detail-points').innerText = u.points || 0;
+                document.getElementById('detail-wins').innerText = u.wins || 0;
+                document.getElementById('detail-losses').innerText = u.losses || 0;
+                document.getElementById('detail-profile-pic').src = u.photoURL || `https://ui-avatars.com/api/?name=${u.name}`;
+                
+                const qHist = query(collection(db, "matches"), where("uid", "==", uid), orderBy("date", "desc"), limit(10));
+                const mSnap = await getDocs(qHist);
+                hList.innerHTML = "";
+                mSnap.forEach(mDoc => {
+                    const m = mDoc.data();
+                    hList.innerHTML += `
+                    <div class="glass-card p-4 rounded-2xl flex justify-between items-center border-l-4 ${m.win ? 'border-primary' : 'border-red-500'}">
+                        <div>
+                            <p class="text-[9px] text-gray-500 uppercase font-bold">${formatDate(m.date)} • Vs. ${m.opp}</p>
+                            <p class="text-lg font-black text-white italic uppercase">${m.win ? 'Win' : 'Loss'}</p>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span class="text-xl font-black ${m.win ? 'text-primary' : 'text-white'}">${m.myScore}</span>
+                            <span class="text-gray-700">:</span>
+                            <span class="text-xl font-black ${!m.win ? 'text-red-500' : 'text-white'}">${m.oppScore}</span>
+                        </div>
+                    </div>`;
+                });
+            }
+        };
+
+        document.getElementById('btn-google').onclick = () => signInWithPopup(auth, provider);
+        document.getElementById('btn-guest').onclick = () => signInAnonymously(auth);
+        document.getElementById('btn-logout-main').onclick = () => signOut(auth).then(() => window.location.reload());
+        
+        document.getElementById('file-upload').onchange = async (e) => {
+            const file = e.target.files[0]; if(!file) return;
+            const refS = ref(storage, `profiles/${auth.currentUser.uid}`);
+            await uploadBytes(refS, file);
+            const url = await getDownloadURL(refS);
+            await updateDoc(doc(db, "users", auth.currentUser.uid), { photoURL: url });
+            document.getElementById('edit-profile-pic').src = url;
+        };
+    </script>
+</body>
+</html>
